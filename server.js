@@ -68,34 +68,36 @@ app.post("/orders", async function (req, res) {
 // PUT: update any field(s) of a lesson
 app.put("/lessons/:id", async function (req, res) {
     try {
+        const updates = { ...req.body };
+        delete updates._id;   // _id can't be changed
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({ error: "No fields to update" });
+        }
+
+        // keep numeric fields as numbers
+        if (updates.availability !== undefined) updates.availability = Number(updates.availability);
+        if (updates.price !== undefined) updates.price = Number(updates.price);
+        if (Number.isNaN(updates.availability) || Number.isNaN(updates.price)) {
+            return res.status(400).json({ error: "availability and price must be numbers" });
+        }
+
         const result = await db.collection(LESSONS_COLLECTION).updateOne(
             { Id: req.params.id },
-            {
-                $set: {
-                    availability: Number(req.body.availability)
-                }
-            }
+            { $set: updates }
         );
 
         if (result.matchedCount === 0) {
-            return res.status(404).json({
-                error: "Lesson not found"
-            });
+            return res.status(404).json({ error: "Lesson not found" });
         }
 
-        res.status(200).json({
-            message: "Lesson updated successfully",
-            result: result
-        });
-
+        res.status(200).json({ message: "Lesson updated successfully", result: result });
     } catch (err) {
         console.error("Error updating lesson:", err);
-        res.status(500).json({
-            error: "Failed to update lesson",
-            details: err.message
-        });
+        res.status(500).json({ error: "Failed to update lesson", details: err.message });
     }
 });
+       
 
 // DELETE: delete a lesson by Id
 app.delete("/orders/:id", async function (req, res) {
