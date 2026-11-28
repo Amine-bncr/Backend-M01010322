@@ -55,7 +55,7 @@ app.get("/lessons", function (req, res) {
 });
 
 // POST: save a new order
-app.post("/orders", async function (req, res) {
+app.post("/Orders", async function (req, res) {
     try {
         const result = await db.collection("Orders").insertOne(req.body);
         res.status(201).json(result);
@@ -99,7 +99,7 @@ app.put("/lessons/:id", async function (req, res) {
 });
        
 
-// DELETE: delete a lesson by Id
+// DELETE: delete an order by ID
 app.delete("/orders/:id", async function (req, res) {
     try {
         if (!ObjectId.isValid(req.params.id)) {
@@ -128,6 +128,39 @@ app.delete("/orders/:id", async function (req, res) {
         res.status(500).json({
             error: "Failed to delete order"
         });
+    }
+});
+
+// GET: enrolment (slots already purchased) for one lesson
+app.get("/enrolment/:lessonid", async function (req, res) {
+    try {
+        const lessonId = req.params.lessonid;
+
+        // check the lesson exists
+        const lesson = await db.collection(LESSONS_COLLECTION).findOne({ Id: lessonId });
+        if (!lesson) {
+            return res.status(404).json({ error: "Lesson not found" });
+        }
+
+        // find every order containing this lesson
+        const orders = await db.collection("Orders")
+            .find({ "items.lessonId": lessonId })
+            .toArray();
+
+        // add up the quantity bought for this lesson
+        let total = 0;
+        for (const order of orders) {
+            for (const item of order.items) {
+                if (item.lessonId === lessonId) {
+                    total += item.quantity;
+                }
+            }
+        }
+
+        res.json({ lessonId: lessonId, subject: lesson.subject, enrolment: total });
+    } catch (err) {
+        console.error("Error getting enrolment:", err);
+        res.status(500).json({ error: "Failed to get enrolment" });
     }
 });
 
