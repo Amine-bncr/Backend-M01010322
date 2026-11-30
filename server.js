@@ -18,6 +18,7 @@ var mongoUri =
 var DB_NAME = "CourseworkDB";
 var LESSONS_COLLECTION = "Lessons";
 var ORDERS_COLLECTION = "Orders";
+var TEACHERS_COLLECTION = "Teachers";
 var PORT = process.env.PORT || 3000;
 
 var SEED_LESSONS = [
@@ -185,6 +186,40 @@ app.get("/search", async function (req, res) {
     }
 });
 
+// GET: all teachers
+app.get("/teachers", async function (req, res) {
+    try {
+        const teachers = await db.collection(TEACHERS_COLLECTION).find().toArray();
+        res.json(teachers);
+    } catch (err) {
+        console.error("Error retrieving teachers:", err);
+        res.status(500).json({ error: "Failed to retrieve teachers" });
+    }
+});
+
+// GET: all lessons taught by one teacher
+app.get("/teachers/:id/lessons", async function (req, res) {
+    try {
+        if (!ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ error: "Invalid teacher ID" });
+        }
+
+        const teacher = await db.collection(TEACHERS_COLLECTION)
+            .findOne({ _id: new ObjectId(req.params.id) });
+        if (!teacher) {
+            return res.status(404).json({ error: "Teacher not found" });
+        }
+
+        const lessons = await db.collection(LESSONS_COLLECTION)
+            .find({ Id: { $in: teacher.lessons } })
+            .toArray();
+
+        res.json(lessons);
+    } catch (err) {
+        console.error("Error retrieving teacher lessons:", err);
+        res.status(500).json({ error: "Failed to retrieve lessons" });
+    }
+});
 
 // ---------- Static images ----------
 // 2. Serves the file if it exists, otherwise falls through to the next handler
