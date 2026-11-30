@@ -164,6 +164,27 @@ app.get("/enrolment/:lessonid", async function (req, res) {
     }
 });
 
+// GET: search lessons by any attribute (subject, location, price, availability)
+app.get("/search", async function (req, res) {
+    try {
+        const q = (req.query.q || "").trim().toLowerCase();
+
+        const lessons = await db.collection(LESSONS_COLLECTION).find().toArray();
+
+        const results = lessons.filter(function (lesson) {
+            return [lesson.subject, lesson.location, lesson.price, lesson.availability]
+                .some(function (value) {
+                    return String(value).toLowerCase().includes(q);
+                });
+        });
+
+        res.json(results);
+    } catch (err) {
+        console.error("Error searching lessons:", err);
+        res.status(500).json({ error: "Search failed" });
+    }
+});
+
 
 // ---------- Static images ----------
 // 2. Serves the file if it exists, otherwise falls through to the next handler
